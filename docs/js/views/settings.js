@@ -1,5 +1,5 @@
 // Settings: voice, accent, speed, goals, mic test, backup.
-import { esc, toast, ai } from "../ui.js";
+import { esc, toast, ai, refreshAIMode } from "../ui.js";
 import { speak, getVoices, Listener, micErrorMessage, support } from "../speech.js";
 import { getSettings, setSettings, exportData, importData, resetAll } from "../storage.js";
 
@@ -40,7 +40,26 @@ export default function settingsView(root) {
       <label>Daily goal (minutes)
         <input type="number" id="goal" min="5" max="180" step="5" value="${s.dailyGoalMin}" />
       </label>
-      <p class="muted small">AI partner: ${ai.enabled ? `✅ on (${esc(ai.model)})` : "❌ off – add ANTHROPIC_API_KEY to .env"}</p>
+    </div>
+
+    <div class="card form" id="aiCard">
+      <h3>🤖 AI partner</h3>
+      <p class="muted">Status: <b id="aiStatus"></b></p>
+      <p class="muted small">Paste your API key from <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. It's saved <b>only in this browser</b> and sent only to the AI service – never to GitHub or anywhere else. Don't save it on a shared computer.</p>
+      <label>API key
+        <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" spellcheck="false" />
+      </label>
+      <label>Model
+        <select id="aiModel">
+          <option value="claude-opus-5-5">Opus 5.5 – best quality</option>
+          <option value="claude-sonnet-5-5">Sonnet 5.5 – fast and cheaper</option>
+          <option value="claude-haiku-5-5">Haiku 5.5 – cheapest</option>
+        </select>
+      </label>
+      <div class="row">
+        <button class="btn primary" id="saveKey">💾 Save & test</button>
+        <button class="btn danger" id="removeKey">Remove key</button>
+      </div>
     </div>
 
     <div class="card form">
@@ -86,6 +105,48 @@ export default function settingsView(root) {
   $("hide").addEventListener("change", (e) => setSettings({ hideText: e.target.checked }));
   $("goal").addEventListener("change", (e) => setSettings({ dailyGoalMin: Math.max(5, Number(e.target.value) || 20) }));
 
+  // ---- AI key ----
+  function showAIStatus() {
+    $("aiStatus").textContent = ai.mode === "server"
+      ? `✅ On – using the key on the local server (${ai.model})`
+      : ai.mode === "browser"
+        ? `✅ On – using your saved key (${ai.model})`
+        : "❌ Off – add a key below";
+  }
+  $("apiKey").value = getSettings().apiKey ? "••••••••••••••••" : "";
+  $("aiModel").value = getSettings().aiModel || "claude-opus-5-5";
+  showAIStatus();
+  $("aiModel").addEventListener("change", (e) => { setSettings({ aiModel: e.target.value }); refreshAIMode(); showAIStatus(); });
+  $("saveKey").addEventListener("click", async () => {
+    const typed = $("apiKey").value.trim();
+    const key = typed.startsWith("•") ? getSettings().apiKey : typed;
+    if (!key) return toast("Paste your API key first");
+    const btn = $("saveKey");
+    btn.disabled = true;
+    btn.textContent = "⏳ Testing…";
+    try {
+      const { testKey } = await import("../ai-browser.js");
+      await testKey(key, $("aiModel").value);
+      setSettings({ apiKey: key, aiModel: $("aiModel").value });
+      refreshAIMode();
+      $("apiKey").value = "••••••••••••••••";
+      toast("✅ Key works – the AI partner is on!");
+    } catch (err) {
+      toast("❌ " + err.message, 5000);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "💾 Save & test";
+      showAIStatus();
+    }
+  });
+  $("removeKey").addEventListener("click", () => {
+    setSettings({ apiKey: "" });
+    $("apiKey").value = "";
+    refreshAIMode();
+    showAIStatus();
+    toast("Key removed from this browser");
+  });
+
   $("micTest").addEventListener("click", () => {
     const out = $("micOut");
     new Listener({
@@ -108,6 +169,7 @@ export default function settingsView(root) {
     if (!file) return;
     try {
       importData(await file.text());
+      refreshAIMode();
       toast("Backup imported ✅");
       settingsView(root);
     } catch (err) {

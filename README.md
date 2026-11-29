@@ -23,12 +23,23 @@ the text you send to the AI partner.
 
 ## Requirements
 
-- **Node.js 18+** (you have it if `node --version` works)
 - **Google Chrome or Microsoft Edge.** Speech recognition doesn't work in Firefox.
 - A microphone (headphones with a mic work best, because the app won't hear its own voice)
 - An internet connection. Chrome's speech recognition runs online.
+- Node.js 18+ only if you want to run it locally.
 
-## Run it
+## Publish on GitHub Pages (no server needed)
+
+The whole site is in the `docs/` folder, so GitHub Pages can serve it directly:
+
+1. On GitHub, open the repository → **Settings** → **Pages**.
+2. Under **Build and deployment**, set **Source: Deploy from a branch**, **Branch: `main`**, folder **`/docs`**, then **Save**.
+3. Wait 1–2 minutes. The site will be at `https://<your-username>.github.io/<repo-name>/`.
+
+To use the AI partner on the published site, open **⚙️ Settings → AI partner**, paste your API key and press **Save & test**.
+The key is saved only in that browser and sent only to the AI service.
+
+## Run it locally
 
 **Easy way (Windows):** double-click `start.bat`. It installs everything, creates `.env`, and opens the site.
 
@@ -40,19 +51,16 @@ copy .env.example .env      # (macOS/Linux: cp .env.example .env)
 npm start
 ```
 
-Then open **http://localhost:3000** in Chrome or Edge, and allow microphone access when the browser asks.
+Then open **<http://localhost:3000>** in Chrome or Edge, and allow microphone access when the browser asks.
 
 ## Turn on the AI conversation partner (recommended)
 
-1. Create an API key at https://console.anthropic.com/
-2. Open `.env` and set:
-   ```
-   ANTHROPIC_API_KEY=sk-ant-...
-   ```
-3. Restart the server.
+Create an API key at <https://console.anthropic.com/>, then either:
 
-It uses `claude-opus-5-5` by default. To spend less, set `CLAUDE_MODEL=claude-haiku-5-5` in `.env`.
-Keep your API key in `.env`. It stays on the server and never reaches the browser.
+- **In the browser (works everywhere, including GitHub Pages):** ⚙️ Settings → AI partner → paste the key → Save & test.
+- **On the local server:** put `ANTHROPIC_API_KEY=sk-ant-...` in `.env` and restart. The key then stays on your computer's server.
+
+The default model is `claude-opus-5-5`. To spend less, choose a cheaper model in Settings (or set `CLAUDE_MODEL=claude-haiku-5-5` in `.env`).
 
 ## Tips for the best results
 
@@ -64,18 +72,22 @@ Keep your API key in `.env`. It stays on the server and never reaches the browse
 
 ## Project structure
 
-```
-server.js                 Express server + Claude API endpoints (/api/chat, /api/review, /api/feedback)
-public/
+```text
+server.js                 Optional local server (serves docs/ and the /api endpoints)
+docs/                     The website (published by GitHub Pages)
   index.html              App shell
   css/style.css           Styles (light + dark mode, mobile friendly)
   js/app.js               Router
+  js/ai-core.js           AI prompts and requests (shared by server and browser)
+  js/ai-browser.js        Calls the AI directly from the browser with the key in Settings
   js/speech.js            Text-to-speech, speech recognition, recorder
   js/scoring.js           Word-by-word matching and fluency metrics
+  js/drills.js            Spoken drill runner with spaced repetition
+  js/motion.js            Animations
   js/storage.js           Progress, streaks, settings (localStorage)
   js/ui.js                Shared widgets (phrase card, speaking box, feedback)
-  js/data/                Lessons, conversations, scenarios, topics, pronunciation
+  js/data/                Lessons, rules, conversations, scenarios, topics, pronunciation
   js/views/               One file per page
 ```
 
-To add your own lessons or conversations, edit the files in `public/js/data/`.
+To add your own lessons, rules or conversations, edit the files in `docs/js/data/`.

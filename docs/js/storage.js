@@ -11,7 +11,7 @@ const DEFAULT = {
   history: [], // recent activities
   phrasebook: [], // saved phrases
   drills: {}, // drillId -> { box 0-4, due "YYYY-MM-DD", seen, right }
-  settings: { accent: "en-US", rate: 0.95, voiceURI: "", level: "intermediate", dailyGoalMin: 20 },
+  settings: { accent: "en-US", rate: 0.95, voiceURI: "", level: "intermediate", dailyGoalMin: 20, apiKey: "", aiModel: "claude-opus-5-5" },
 };
 
 let state = load();
@@ -157,17 +157,24 @@ export function removePhrase(text) {
 }
 
 export function exportData() {
-  return JSON.stringify(state, null, 2);
+  // Never put the API key in a backup file.
+  const { apiKey, ...settings } = state.settings;
+  void apiKey;
+  return JSON.stringify({ ...state, settings }, null, 2);
 }
 
 export function importData(json) {
   const parsed = JSON.parse(json);
   if (typeof parsed !== "object" || parsed === null || !("xp" in parsed)) throw new Error("Not a Speaking Coach backup file");
-  state = { ...structuredClone(DEFAULT), ...parsed, settings: { ...DEFAULT.settings, ...(parsed.settings || {}) } };
+  const keepKey = state.settings.apiKey;
+  state = { ...structuredClone(DEFAULT), ...parsed, settings: { ...DEFAULT.settings, ...(parsed.settings || {}), apiKey: keepKey } };
   save();
 }
 
 export function resetAll() {
+  const { apiKey, aiModel } = state.settings;
   state = structuredClone(DEFAULT);
+  state.settings.apiKey = apiKey; // progress reset shouldn't silently remove the key
+  state.settings.aiModel = aiModel;
   save();
 }

@@ -18,9 +18,9 @@ function renderNoAI(root) {
       <h3>Turn on your AI speaking partner</h3>
       <p>The AI partner holds a real spoken conversation with you – as a friend, flatmate, barista, professor, landlord and more – and corrects your mistakes as you go.</p>
       <ol class="steps">
-        <li>Get an API key at <a href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a>.</li>
-        <li>Open the file <code>.env</code> in the project folder and set <code>ANTHROPIC_API_KEY=your-key</code>.</li>
-        <li>Restart the server (close the window and run <code>start.bat</code> again), then reload this page.</li>
+        <li>Get an API key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>.</li>
+        <li>Open <a href="#/settings">⚙️ Settings</a>, paste the key in the “AI partner” box and press <b>Save & test</b>.</li>
+        <li>Come back here and start talking. (The key stays only in this browser.)</li>
       </ol>
       <p class="muted">Meanwhile, you can practise real conversations offline:</p>
       <a class="btn primary" href="#/roleplay">🎭 Go to Conversations</a>

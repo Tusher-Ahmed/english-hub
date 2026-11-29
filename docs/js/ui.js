@@ -1,7 +1,7 @@
 // Shared UI helpers and speaking widgets.
 import { speak, stopSpeaking, Listener, Recorder, micErrorMessage, support } from "./speech.js";
 import { compareSentence, analyzeSpeech } from "./scoring.js";
-import { savePhrase, addSpeakingSeconds } from "./storage.js";
+import { savePhrase, addSpeakingSeconds, getSettings } from "./storage.js";
 import { countUp, countAll, confetti, shake, pop, stagger } from "./motion.js";
 
 /** Five bars that follow the live mic level (--mic). */
@@ -70,10 +70,26 @@ export function setActive(ctrl) {
 }
 
 // ---- AI status (filled by app.js) ----
-export const ai = { enabled: false, model: null };
+// mode: "server" (local Node server has a key) | "browser" (key saved in Settings) | null
+export const ai = { enabled: false, model: null, mode: null };
+
+/** Decide how to reach the AI: the local server if it has a key, otherwise a key saved in Settings. */
+export function refreshAIMode(serverStatus = ai._server) {
+  ai._server = serverStatus;
+  const { apiKey, aiModel } = getSettings();
+  if (serverStatus?.ai) Object.assign(ai, { enabled: true, mode: "server", model: serverStatus.model });
+  else if (apiKey) Object.assign(ai, { enabled: true, mode: "browser", model: aiModel || "claude-opus-5-5" });
+  else Object.assign(ai, { enabled: false, mode: null, model: null });
+}
 
 export async function postJSON(url, body) {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (/^\/?api\//.test(url) && ai.mode === "browser") {
+    const { browserAI } = await import("./ai-browser.js");
+    const { apiKey, aiModel } = getSettings();
+    return browserAI(url.replace(/^\/?api\//, ""), body, { apiKey, model: aiModel });
+  }
+  // Relative URL so it works under a sub-path too.
+  const res = await fetch(url.replace(/^\//, ""), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data;

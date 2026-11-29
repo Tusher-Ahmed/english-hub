@@ -1,5 +1,5 @@
 // App shell: hash router with page transitions, nav indicator, streak badge, XP feedback, AI status.
-import { ai, stopAll, esc } from "./ui.js";
+import { stopAll, esc, refreshAIMode } from "./ui.js";
 import { support } from "./speech.js";
 import { getState } from "./storage.js";
 import { stagger, countAll, floatXP, moveNavIndicator, reducedMotion, wait } from "./motion.js";
@@ -110,14 +110,16 @@ async function init() {
     floatXP(e.detail.xp, badge.offsetParent ? badge : null);
   });
   window.addEventListener("resize", moveNavIndicator);
+  // With the local server: it may hold the key. On GitHub Pages there is no /api, so this fails
+  // and the key saved in Settings (if any) is used directly from the browser.
+  let server = null;
   try {
-    const res = await fetch("/api/status");
-    const data = await res.json();
-    ai.enabled = Boolean(data.ai);
-    ai.model = data.model;
+    const res = await fetch("api/status");
+    if (res.ok && (res.headers.get("content-type") || "").includes("json")) server = await res.json();
   } catch {
-    ai.enabled = false;
+    server = null;
   }
+  refreshAIMode(server);
   window.addEventListener("hashchange", render);
   await document.fonts?.ready;
   render();
